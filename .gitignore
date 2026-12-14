@@ -1,0 +1,13 @@
+# Design preview (local only)
+design-preview/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.vscode/
+*.code-workspace
+
+# Logs / temp
+*.log
