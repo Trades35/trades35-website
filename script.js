@@ -13,3 +13,11 @@ navLinks?.querySelectorAll('a').forEach((link) => {
     navLinks.classList.remove('open');
   });
 });
+
+// Close mobile menu when clicking outside of it
+document.addEventListener('click', (e) => {
+  if (!navLinks?.classList.contains('open')) return;
+  if (e.target.closest('#nav-links') || e.target.closest('.menu-toggle')) return;
+  menuButton?.setAttribute('aria-expanded', 'false');
+  navLinks.classList.remove('open');
+});
