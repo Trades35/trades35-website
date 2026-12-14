@@ -10,4 +10,4 @@ Thumbs.db
 *.code-workspace
 
 # Logs / temp
-*.log
+*.log.backup/
