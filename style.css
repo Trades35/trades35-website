@@ -1775,3 +1775,46 @@ img{max-width:100%;display:block}
   .sq-status-active .sq-status-dot,
   .pt-active-dot{animation:none!important}
 }
+
+/* ============================================================
+   DEFCON LAYER
+   ============================================================
+   Set by script.js from defcon.json -> <html data-defcon="N">.
+   Only the "mood" chrome responds — the classification strip, the
+   DEFCON/ALERT STATE values, and the selection colour. Per-component
+   data (asset severity badges, map blips) is deliberately NOT
+   overridden: a LOW-severity game is still low whatever DEFCON says.
+
+   5 green · 4 green · 3 amber (default) · 2 red · 1 red
+   ============================================================ */
+
+/* --- Alert tone utility (used by #alert-val) --- */
+.cb-alert{color:var(--red)}
+
+/* --- LEVEL 5 — normal (green) --- */
+html[data-defcon="5"] .classbar{background:var(--green)}
+html[data-defcon="5"] #defcon-val{color:var(--green)}
+html[data-defcon="5"] #alert-val{color:var(--green)}
+html[data-defcon="5"] ::selection{background:var(--green);color:var(--bg)}
+
+/* --- LEVEL 4 — elevated (green) --- */
+html[data-defcon="4"] .classbar{background:var(--green)}
+html[data-defcon="4"] #defcon-val{color:var(--green)}
+html[data-defcon="4"] #alert-val{color:var(--green)}
+html[data-defcon="4"] ::selection{background:var(--green);color:var(--bg)}
+
+/* --- LEVEL 3 — default (amber, no override needed) --- */
+html[data-defcon="3"] .classbar{background:var(--amber)}
+
+/* --- LEVEL 2 — high (red) --- */
+html[data-defcon="2"] .classbar{background:var(--red)}
+html[data-defcon="2"] #defcon-val{color:var(--red)}
+html[data-defcon="2"] #alert-val{color:var(--red)}
+html[data-defcon="2"] ::selection{background:var(--red);color:var(--bg)}
+
+/* --- LEVEL 1 — maximum (red) --- */
+html[data-defcon="1"] .classbar{background:var(--red)}
+html[data-defcon="1"] #defcon-val{color:var(--red)}
+html[data-defcon="1"] #alert-val{color:var(--red)}
+html[data-defcon="1"] ::selection{background:var(--red);color:var(--bg)}
+html[data-defcon="1"] .pt-sev-active{background:var(--red)}

@@ -252,15 +252,30 @@ function initSignalFeed() {
     return el;
   };
 
-  // Fill initial 5
-  for (let i = 0; i < 5; i++) track.appendChild(create());
+  // Seed the track with TWO identical copies of the event list.
+  // The CSS marquee animates translateX(-50%), which is only seamless
+  // when the second half exactly duplicates the first. The timestamps are
+  // captured once and reused for both halves so the copies match.
+  const stamp = () => {
+    const now = new Date();
+    return (
+      String(now.getUTCHours()).padStart(2, '0') +
+      String(now.getUTCMinutes()).padStart(2, '0') +
+      String(now.getUTCSeconds()).padStart(2, '0') + 'Z'
+    );
+  };
 
-  // Roll new items in every ~3.2s
-  setInterval(() => {
-    track.appendChild(create());
-    const first = track.firstElementChild;
-    if (first) first.remove();
-  }, 3200);
+  const build = (e, time) => {
+    const el = document.createElement('span');
+    el.className = 'signal-item';
+    el.innerHTML = `<span class="${e.cls}">[${e.sev}]</span><span>${time}</span><span>${e.text}</span>`;
+    return el;
+  };
+
+  const time = stamp();
+  for (let pass = 0; pass < 2; pass++) {
+    events.forEach((e) => track.appendChild(build(e, time)));
+  }
 }
 
 /* ============================================================
@@ -701,9 +716,57 @@ function initCommandPalette() {
 }
 
 /* ============================================================
+   DEFCON
+   ============================================================
+   Driven by defcon.json ({"level": 3}). Edit that file to change the
+   site's condition — no code change needed. The level is written to
+   <html data-defcon="N"> so style.css can respond.
+   Falls back to level 3 (the default look) if the fetch fails.
+   ============================================================ */
+const DEFCON_DEFAULT = 3;
+const DEFCON_STATES = {
+  5: { alert: 'NORMAL',       tone: 'ok'    },
+  4: { alert: 'ELEVATED',     tone: 'ok'    },
+  3: { alert: 'YELLOW',       tone: 'warn'  },
+  2: { alert: 'ORANGE',       tone: 'alert' },
+  1: { alert: 'RED — HIGH',   tone: 'alert' }
+};
+
+const applyDefcon = (level) => {
+  const n = Number(level);
+  const state = DEFCON_STATES[n];
+  if (!state) return; // unknown level — leave the page as-is
+
+  document.documentElement.dataset.defcon = String(n);
+
+  const levelEl = document.getElementById('defcon-val');
+  if (levelEl) levelEl.textContent = String(n);
+
+  const alertEl = document.getElementById('alert-val');
+  if (alertEl) {
+    alertEl.textContent = state.alert;
+    alertEl.classList.remove('cb-ok', 'cb-warn', 'cb-alert');
+    alertEl.classList.add('cb-' + state.tone);
+  }
+};
+
+async function initDefcon() {
+  try {
+    const res = await fetch('defcon.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    applyDefcon(data.level);
+  } catch (err) {
+    console.warn('[defcon] falling back to DEFCON ' + DEFCON_DEFAULT, err);
+    applyDefcon(DEFCON_DEFAULT);
+  }
+}
+
+/* ============================================================
    INIT — order matters (boot first so it can capture the screen)
    ============================================================ */
 initDTG();
+initDefcon();
 initCommandBar();
 initLiveStatus();
 initCommsTerminal();

@@ -10,4 +10,11 @@ Thumbs.db
 *.code-workspace
 
 # Logs / temp
-*.log.backup/
+*.log
+
+# Backups (local safety net — never commit)
+.backup/
+*.bak
+*.bak.*
+*.backup
+*.backup.*
