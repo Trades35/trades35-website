@@ -1,0 +1,8 @@
+{
+  "interval": 6000,
+  "messages": [
+    "STATUS: ready // TASKING: standby // NEXT DEPLOYMENT: {next} // SQUADRON: 1AR9B // COMMANDER: Trades35",
+    "SITREP: pre-stream checks nominal // stand by for tasking // SQUADRON: 1AR9B",
+    "COMMS OPEN // sector AU-EAST secure // awaiting deployment"
+  ]
+}

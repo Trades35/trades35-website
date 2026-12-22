@@ -160,35 +160,60 @@ function initLiveStatus() {
 
 /* ============================================================
    COMMS TERMINAL — typewriter in the hero
+   ============================================================
+   Messages come from comms.json {"interval", "messages": [...]}.
+   {next} in a message is replaced with the derived next deployment.
+   Falls back to a single built-in message if the fetch fails.
    ============================================================ */
-function initCommsTerminal() {
+const COMMS_FALLBACK =
+  'STATUS: ready // TASKING: standby // NEXT DEPLOYMENT: {next} // SQUADRON: 1AR9B // COMMANDER: Trades35';
+
+async function initCommsTerminal() {
   const el = document.getElementById('ovt-typed');
   if (!el) return;
 
+  let interval = 6000;
+  let messages = [COMMS_FALLBACK];
+
+  try {
+    const res = await fetch('comms.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (Array.isArray(data.messages) && data.messages.length) {
+      messages = data.messages;
+      if (Number(data.interval) > 0) interval = Number(data.interval);
+    }
+  } catch (err) {
+    console.warn('[comms] falling back to the built-in message', err);
+  }
+
+  const fill = (m) => m.replace('{next}', STREAM_CONFIG.nextStream);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const msg =
-    'STATUS: ready // TASKING: standby // NEXT DEPLOYMENT: FRIDAY 20:00 AEST // SQUADRON: 1AR9B // COMMANDER: Trades35';
 
   if (reduced) {
-    el.textContent = msg;
+    el.textContent = fill(messages[0]);
     return;
   }
 
+  let msgIdx = 0;
   let i = 0;
-  const tick = () => {
+
+  const typeMsg = () => {
+    const msg = fill(messages[msgIdx]);
     if (i <= msg.length) {
       el.textContent = msg.slice(0, i);
       i++;
-      setTimeout(tick, 28);
+      setTimeout(typeMsg, 28);
     } else {
       setTimeout(() => {
+        msgIdx = (msgIdx + 1) % messages.length;
         i = 0;
         el.textContent = '';
-        tick();
-      }, 6000);
+        typeMsg();
+      }, interval);
     }
   };
-  setTimeout(tick, 500);
+  setTimeout(typeMsg, 500);
 }
 
 /* ============================================================
@@ -763,6 +788,54 @@ async function initDefcon() {
 }
 
 /* ============================================================
+   NEXT DEPLOYMENT — derived from the schedule rows
+   ============================================================
+   Walks the rows from today (AEST, UTC+10), skips stand-downs, and
+   returns the first upcoming one as "DAY hh:mm AEST". Today's row only
+   counts if its start time is still ahead. Returns null if every row
+   is off, so the hardcoded STREAM_CONFIG.nextStream stays as the
+   last-resort fallback.
+   ============================================================ */
+function nextDeploymentFromRows(rows) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+
+  const order = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+
+  // Convert "now" to AEST (UTC+10) to get the day index and minutes since midnight.
+  const now = new Date(Date.now() + 10 * 3600 * 1000);
+  const todayIdx = now.getUTCDay();
+  const nowMins = now.getUTCHours() * 60 + now.getUTCMinutes();
+
+  const toMins = (t) => {
+    const m = /^(\d{1,2}):(\d{2})/.exec(t || '');
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  };
+
+  for (let d = 0; d < 7; d++) {
+    const idx = (todayIdx + d) % 7;
+    const row = rows.find((r) => r && !r.off && r.day === order[idx]);
+    if (!row) continue;
+
+    const startMins = toMins(row.time);
+    if (d === 0 && startMins !== null && startMins <= nowMins) continue; // already started
+
+    return `${row.day} ${row.time}`;
+  }
+
+  return null;
+}
+
+function updateNextDeployment(value) {
+  if (!value) return;
+  STREAM_CONFIG.nextStream = value;
+
+  const info = document.getElementById('live-banner-info');
+  if (info && !STREAM_CONFIG.isLive) {
+    info.innerHTML = `Next stream: <b>${value}</b> · Add it to your calendar, then drop in.`;
+  }
+}
+
+/* ============================================================
    SCHEDULE — driven by schedule.json
    ============================================================
    Rebuilds the .ops-row list from {"rows": [...]}. The rows already in
@@ -815,6 +888,7 @@ async function initSchedule() {
     });
 
     markToday();
+    updateNextDeployment(nextDeploymentFromRows(rows));
   } catch (err) {
     console.warn('[schedule] falling back to the rows in index.html', err);
   }
