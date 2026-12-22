@@ -763,6 +763,64 @@ async function initDefcon() {
 }
 
 /* ============================================================
+   SCHEDULE — driven by schedule.json
+   ============================================================
+   Rebuilds the .ops-row list from {"rows": [...]}. The rows already in
+   index.html are the fallback: if the fetch fails, they stay put.
+   markToday() then runs over the rebuilt rows to mark today's row.
+   ============================================================ */
+async function initSchedule() {
+  const head = document.querySelector('.ops-head');
+  if (!head) return;
+
+  try {
+    const res = await fetch('schedule.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const rows = Array.isArray(data.rows) ? data.rows : [];
+    if (!rows.length) return;
+
+    // Remove the hardcoded rows, keep the header row.
+    document.querySelectorAll('.ops-row').forEach((el) => el.remove());
+
+    // head.after(el) inserts immediately below the header, so inserting in
+    // forward order would push each row ahead of the previous one (reversed).
+    // Iterate a reversed copy so the final order matches schedule.json.
+    [...rows].reverse().forEach((r) => {
+      const el = document.createElement('div');
+      el.className = 'ops-row' + (r.off ? ' ops-off' : '');
+
+      const day = document.createElement('span');
+      day.className = 'ops-day';
+      day.textContent = r.day ?? '';
+
+      const op = document.createElement('span');
+      op.className = 'ops-op';
+      op.textContent = r.op ?? '';
+
+      const time = document.createElement('span');
+      time.className = 'ops-time';
+      time.textContent = r.time ?? '--:--';
+
+      const dur = document.createElement('span');
+      dur.className = 'ops-dur';
+      dur.textContent = r.dur ?? '--';
+
+      const status = document.createElement('span');
+      status.className = 'ops-status ' + (r.off ? 'ops-status-off' : 'ops-status-ok');
+      status.textContent = r.off ? 'OFFLINE' : 'SCHEDULED';
+
+      el.append(day, op, time, dur, status);
+      head.after(el);
+    });
+
+    markToday();
+  } catch (err) {
+    console.warn('[schedule] falling back to the rows in index.html', err);
+  }
+}
+
+/* ============================================================
    INIT — order matters (boot first so it can capture the screen)
    ============================================================ */
 initDTG();
@@ -775,6 +833,6 @@ initSignalFeed();
 initCounters();
 initScrollSpy();
 initScrollReveal();
-markToday();
 initCommandPalette();
+initSchedule();
 initBoot();

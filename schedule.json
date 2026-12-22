@@ -1,0 +1,11 @@
+{
+  "rows": [
+    { "day": "SUN", "op": "JOINT TASK FORCE",  "time": "18:00 AEST", "dur": "OPEN" },
+    { "day": "MON", "op": "— STAND DOWN —",    "time": "--:--",     "dur": "--",   "off": true },
+    { "day": "TUE", "op": "IRON NINJA",        "time": "20:00 AEST", "dur": "3 HR" },
+    { "day": "WED", "op": "THUNDER STRIKE",    "time": "20:00 AEST", "dur": "3 HR" },
+    { "day": "THU", "op": "HIGH SEAS",         "time": "20:00 AEST", "dur": "3 HR" },
+    { "day": "FRI", "op": "CHAOS-35 (VARIETY)", "time": "20:00 AEST", "dur": "OPEN" },
+    { "day": "SAT", "op": "NORDIC CAMPAIGN",   "time": "19:00 AEST", "dur": "4 HR" }
+  ]
+}
